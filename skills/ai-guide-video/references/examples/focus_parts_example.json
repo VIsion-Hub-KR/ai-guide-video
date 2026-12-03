@@ -1,0 +1,6 @@
+{
+  "_설명": "scripts/focus 도구의 편 설정. 프로젝트 200 Work/나레이션/focus_parts.json에 둔다. video는 프로젝트 루트 기준 경로 또는 절대 경로. 캔버스(3840x2160) = (kx*x + ox, ky*y + oy), x·y는 원본 폭 1000 그리드. gyh = 1000 * 원본 높이 / 원본 폭. ocr은 편집본을 ocr_step초 간격으로 인식한 jsonl(dir 안). dir 기본값 '더빙_<편>', track 기본값 'track_<편>.json'. content_x 기본값 [ox, 3840-ox].",
+  "01": {"video": "300 Outputs/01_ChatGPT가입과결제_편집본.mp4", "kx": 3.5, "ox": 170, "ky": 3.49975, "gyh": 617.19},
+  "02-1": {"video": "300 Outputs/02-1_앱설치와_Notion_Slack연결_편집본.mp4", "kx": 3.38, "ox": 230, "ky": 3.37945, "gyh": 639.16},
+  "win01": {"video": "200 Work/편집_01/01_편집본.mp4", "kx": 3.596, "ox": 122, "ky": 3.596, "oy": 0, "gyh": 600.6, "ocr": "ocr1s.jsonl", "ocr_step": 1.0}
+}

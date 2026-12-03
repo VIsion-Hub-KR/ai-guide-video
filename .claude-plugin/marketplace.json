@@ -1,0 +1,14 @@
+{
+  "name": "ai-guide-video",
+  "owner": {
+    "name": "VIsion-Hub-KR"
+  },
+  "description": "AI 가이드 영상 제작 스킬 1개를 담은 마켓플레이스",
+  "plugins": [
+    {
+      "name": "ai-guide-video",
+      "source": "./",
+      "description": "AI가 가상 컴퓨터를 직접 조작해 소프트웨어 사용법 가이드 영상을 촬영·편집·더빙하는 스킬 (macOS)"
+    }
+  ]
+}

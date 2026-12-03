@@ -1,0 +1,8 @@
+{
+  "name": "ai-guide-video",
+  "description": "AI가 가상 컴퓨터를 직접 조작해 소프트웨어 사용법 가이드 영상을 촬영·편집·더빙하는 스킬 (macOS)",
+  "author": { "name": "VIsion-Hub-KR" },
+  "homepage": "https://github.com/VIsion-Hub-KR/ai-guide-video",
+  "repository": "https://github.com/VIsion-Hub-KR/ai-guide-video",
+  "keywords": ["video", "tutorial", "screen-recording", "dubbing", "elevenlabs", "utm", "macos"]
+}
