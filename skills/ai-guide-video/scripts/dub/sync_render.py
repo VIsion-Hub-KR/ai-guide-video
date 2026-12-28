@@ -160,6 +160,9 @@ def ease_in_out(p):
 
 
 def view_at(cam, t):
+    if isinstance(cam, dict):
+        from follow_camera import at
+        return at(cam, t)
     idx = max(i for i, c in enumerate(cam) if c[0] <= t)
     s, a, b = cam[idx]
     e = ease_in_out((t - s) / ZOOM_DUR)
@@ -167,6 +170,9 @@ def view_at(cam, t):
 
 
 def camera(cam, t, idx):
+    if isinstance(cam, dict):
+        x, y, w = view_at(cam, t)
+        return idx, x, y, W / w
     while idx + 1 < len(cam) and cam[idx + 1][0] <= t:
         idx += 1
     s, a, b = cam[idx]
@@ -176,25 +182,8 @@ def camera(cam, t, idx):
 
 
 def draw_mark(img, m, t, x0, y0, z):
-    bx0, by0, bx1, by1 = [(v - (x0 if i % 2 == 0 else y0)) * z for i, v in enumerate(m["box"])]
-    pop = 1.0 + 0.35 * (1 - ease_in_out((t - m["t0"]) / 0.3))
-    cx, cy = (bx0 + bx1) / 2, (by0 + by1) / 2
-    hw, hh = (bx1 - bx0) / 2 * pop + 14, (by1 - by0) / 2 * pop + 14
-    th = 9
-    if m["shape"] == "circle":
-        r = int(max(hw, hh) * 1.15)
-        c = (int(cx), int(cy))
-        cv2.circle(img, c, r, WHITE, th + 8, cv2.LINE_AA); cv2.circle(img, c, r, RED, th, cv2.LINE_AA)
-        dx, dy = (1, 1) if cx < W * 0.7 else (-1, 1)
-        if cy > H * 0.7:
-            dy = -1
-        tip = (int(cx + dx * r * 0.78), int(cy + dy * r * 0.78))
-        tail = (int(cx + dx * (r + 230)), int(cy + dy * (r + 170)))
-        cv2.arrowedLine(img, tail, tip, WHITE, 22, cv2.LINE_AA, tipLength=0.32)
-        cv2.arrowedLine(img, tail, tip, RED, 13, cv2.LINE_AA, tipLength=0.32)
-    else:
-        p0 = (int(cx - hw), int(cy - hh)); p1 = (int(cx + hw), int(cy + hh))
-        cv2.rectangle(img, p0, p1, WHITE, th + 8, cv2.LINE_AA); cv2.rectangle(img, p0, p1, RED, th, cv2.LINE_AA)
+    from guide_motion import mark_bgr
+    mark_bgr(img, m, t, x0, y0, z)
 
 
 def render_video(video, freezes, total_frames, marks, cam, silent):

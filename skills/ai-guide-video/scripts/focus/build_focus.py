@@ -64,14 +64,32 @@ for sid, phrase, kw, o in SP.S:
             ev = max(float(o.get("t", s["start"])), prev + 0.6)
         SYNC.append((sid, phrase, "event", round(ev, 2), 0.3)); LAST[sid] = ev; rep.append(f"  event {sid} {phrase} @{ev:.1f}")
 for sid, phrase, t, off in getattr(SP, "EVENTS", []): SYNC.append((sid, phrase, "event", t, off))
-for sid, p0, p1, b, z, t in getattr(SP, "ZOOMS", []):
+mode = getattr(SP, 'CAMERA_MODE', 'off')
+requests = getattr(SP, 'ZOOMS', [])
+if mode == 'off' and (requests or getattr(SP, 'REFRAMES', [])):
+    rep.append('전체 창 유지: 이전 확대·이동 설정을 적용하지 않습니다.')
+for sid, p0, p1, b, z, t in (requests if mode != 'off' else []):
     if isinstance(b, str):
         r = pick(sid, b, {"t": t} if t else {})
         if not r: rep.append(f"MISS zoom {sid} {b}"); continue
         x0, y0, x1, y1 = r[1]; b = (x0 - 40, y0 - 30, x1 + 40, y1 + 30)
     ZOOMS.append((sid, p0, p1, tuple(round(v) for v in b), z))
+moves = [] if mode == 'off' else list(getattr(SP, 'REFRAMES', []))
+if mode not in ('guided','fixed','follow','off') or (moves and mode != 'guided'):
+    sys.exit("REFRAMES는 guided에서만 사용합니다. CAMERA_MODE를 확인하세요.")
+if mode == 'guided':
+    for sid, p0, p1, *_ in getattr(SP, "ZOOMS", []):
+        text = sc[sid]["narration"]
+        if not p0 or not p1 or text.count(p0)!=1 or text.count(p1)!=1 or text.index(p1)<text.index(p0):
+            sys.exit(f"확대 구절을 유일하게 지정하세요. {sid} {p0} / {p1}")
+    if len(ZOOMS) != len(getattr(SP,"ZOOMS", [])):
+        sys.exit("확대 대상을 확인하세요. " + " ".join(r for r in rep if "MISS zoom" in r))
+    for sid, phrase in moves:
+        if sc[sid]["narration"].count(phrase)!=1 or sum(m[:2]==(sid,phrase) for m in MARKS)!=1:
+            sys.exit(f"이동 구절과 강조를 하나씩 지정하세요. {sid} {phrase}")
 with open(outp, "w") as f:
     f.write(f'"""{part} 싱크·강조·확대 (focus_tools/build_focus.py가 {os.path.basename(specp)}와 OCR·커서 추적으로 생성). 좌표: 원본 4096폭→1000 그리드."""\n')
+    f.write(f"CAMERA_MODE = {mode!r}\nREFRAMES = {moves!r}\n")
     for name, v in (("SYNC", SYNC), ("MARKS", MARKS), ("ZOOMS", ZOOMS)):
         f.write(f"{name} = [\n" + "".join(f"    {x!r},\n" for x in v) + "]\n")
     f.write(f"SKIP = {list(getattr(SP, 'SKIP', []))!r}\nMARK_END = {dict(getattr(SP, 'MARK_END', {}))!r}\n")

@@ -1,0 +1,31 @@
+{
+  "name": "default",
+  "canvas": [
+    3840,
+    2160
+  ],
+  "fps": 30,
+  "navy": "#073967",
+  "gold": "#E3D178",
+  "paper": "#EAE9E6",
+  "pen": "#FFCD1C",
+  "pen_px": 5,
+  "ring_frames": 18,
+  "click_gain": 0.5,
+  "card_frames": 90,
+  "title_font": "Pretendard Variable",
+  "logo_assets": [
+    "ark.png",
+    "noda.png"
+  ],
+  "thumbnail_theme": "B",
+  "choices": [
+    "B1",
+    "B2",
+    "B3",
+    "B4",
+    "B5",
+    "B6",
+    "B7"
+  ]
+}

@@ -9,7 +9,7 @@ if not os.path.exists(out):
     subprocess.run([ocr, work, out], check=True, capture_output=True)
     for f in os.listdir(work):
         if f.endswith(".jpg"): os.remove(os.path.join(work, f))
-pats = {"email": re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"), "phone": re.compile(r"01[016789][- ]?\d{3,4}[- ]?\d{4}"),
+pats = {"email": re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"), "phone": re.compile(r"(?:\+82[\s.-]?1[016789]|01[016789])[\s.)-]?\d{3,4}[\s.-]?\d{4}"),   # 2026-12-05: +82 국제 형식(+821011112222)을 놓쳐 sensitive_masks.py의 MOBILE과 맞춤
         "hex20": re.compile(r"\b[0-9a-f]{20,}\b"), "b64_40": re.compile(r"[A-Za-z0-9+/=%_-]{40,}"),
         "prefix": re.compile(r"\b(sk-[A-Za-z0-9]{8,}|xox[abp]-[A-Za-z0-9-]{8,}|ntn_[A-Za-z0-9]{8,}|secret_[A-Za-z0-9]{8,})")}
 hits = {}

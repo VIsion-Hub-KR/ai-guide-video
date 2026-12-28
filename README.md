@@ -1,6 +1,6 @@
 # AI 가이드 영상 제작 (ai-guide-video)
 
-AI가 소프트웨어 사용법 가이드 영상을 처음부터 끝까지 만드는 Claude Code 스킬입니다.
+AI가 소프트웨어 사용법 가이드 영상을 처음부터 끝까지 만드는 스킬입니다. Claude Code와 Codex에서 씁니다.
 
 - 가상 컴퓨터(UTM) 화면을 AI가 직접 클릭하며 녹화합니다.
 - 움직이는 화면만 남기게 컷 편집합니다.
@@ -23,11 +23,22 @@ AI가 소프트웨어 사용법 가이드 영상을 처음부터 끝까지 만�
 | ffmpeg | 영상 처리 | `brew install ffmpeg` |
 | whisper.cpp + `ggml-large-v3-turbo.bin` | 더빙 재전사 검증 | `brew install whisper-cpp`, 모델은 `~/.cache/whisper/models/`에 둡니다 |
 | Python 3.10 이상 + OpenCV | 렌더·커서 추적 | 아래 "설정" 참고 |
-| ElevenLabs 계정 | 더빙 음성 | API 키와 음성 ID |
+| ElevenLabs 계정 | 더빙 음성(이용 요금이 들 수 있습니다) | API 키와 음성 ID |
+| Paperlogy Regular 글꼴 | 자막 | |
 
 터미널(또는 Claude Code를 실행하는 앱)에 **손쉬운 사용**과 **화면 기록** 권한을 줍니다. 시스템 설정 → 개인정보 보호 및 보안에서 켭니다.
 
 ## 설치
+
+Claude Code나 Codex에 아래 글을 붙여 넣으세요.
+
+```text
+https://github.com/VIsion-Hub-KR/ai-guide-video 에 있는 스킬을 설치해 줘.
+skills/ai-guide-video 폴더를 통째로 넣어 줘. 같은 이름의 스킬이 있으면 덮어쓰기 전에 먼저 물어봐 줘.
+설치가 끝나면 내 컴퓨터에 더 필요한 프로그램이 무엇인지 알려 줘.
+```
+
+직접 설치하려면 아래 방법을 씁니다.
 
 ### Claude Code
 
@@ -92,6 +103,15 @@ Claude Code에 이렇게 요청합니다.
 
 AI가 목적·편 구성·음성을 먼저 묻습니다. 대본 검수와 앞 5분 시험본 시청을 거친 뒤 전체를 만듭니다.
 
+## 읽으면서 배우기
+
+규칙이 왜 있는지 궁금하면 AI에게 물어보세요.
+
+```text
+ai-guide-video 스킬을 읽고, 규칙마다 왜 필요한지 설명해 줘.
+스킬에 이유가 적혀 있으면 그대로 알려 주고, 네 추측이면 추측이라고 말해 줘.
+```
+
 ## 주의
 
 - **촬영 중에는 컴퓨터를 쓰지 마십시오.** AI가 실제 마우스·키보드를 사용합니다. 사용자가 마우스를 움직이면 AI는 멈춥니다.
@@ -105,12 +125,16 @@ skills/ai-guide-video/
 ├── SKILL.md              # 작업 절차와 품질 기준
 ├── references/
 │   ├── pipeline.md       # 명령·파일 형식·배운 점
+│   ├── captions.md       # 자막 기준
+│   ├── marks.md          # 강조 표시 기준
+│   ├── series.md         # 여러 편을 만들 때의 기준
+│   ├── brands/           # 색·글꼴 설정 예시
 │   └── examples/         # 대본·강조 지정·편 설정 예시
 └── scripts/
     ├── capture/          # 가상 컴퓨터 조작(vmctl), 한글 키 변환
     ├── edit/             # 컷 편집, 글자 인식, 모자이크·블러, 노출 검사
     ├── focus/            # 싱크·강조·확대 자동 지정
-    └── dub/              # 음성 생성, 커서 추적, 싱크 렌더, 덩어리 합치기
+    └── dub/              # 음성 생성, 커서 추적, 싱크 렌더, 자막, 덩어리 합치기
 ```
 
 ## 라이선스
