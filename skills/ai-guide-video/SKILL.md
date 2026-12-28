@@ -242,7 +242,8 @@ python3 scripts/dub/build_review_03.py scenes.json draft.py script.jsonl 대본.
 
 ## 10. 썸네일과 게시 연결
 
-- 사용자가 업로드를 요청한 경우에만 `youtube-upload`의 SKILL.md를 읽는다. 채널, 공개 범위, 영상·자막 경로, 제목, 설명, 챕터 시작 프레임, 선택한 썸네일을 전달한다. 미선택 상태라면 이전 편 번호를 넘기지 않는다. 이미 올린 영상의 썸네일만 바꿀 때는 기존 영상 ID를 쓴다.
+- 영상이 완성된 뒤 썸네일이 필요하면 `youtube-thumbnail-production`의 SKILL.md를 읽는다. 완성본, 대본, 첫 60초와 실제 화면을 전달한다. 설치돼 있지 않으면 https://github.com/VIsion-Hub-KR/youtube-thumbnail-production 에서 받을 수 있다고 알린다.
+- 업로드는 사용자가 직접 한다. 영상·자막 경로, 제목, 설명, 챕터 시작 시각, 선택한 썸네일을 정리해 준다.
 - 제작만 요청하면 게시하지 않는다. 다음 작업은 검수 상태와 현재 사용자 요청으로 정한다.
 
 ## 작업로그
