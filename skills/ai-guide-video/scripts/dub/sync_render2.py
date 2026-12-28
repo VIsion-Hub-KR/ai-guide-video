@@ -12,7 +12,7 @@ and zoom was overused. This version:
   SMAX_IN inside one sentence).
 - Mouse sync: "mouse" sync points use the cursor track (960x540, 10 fps) - the first stay of 0.3 s or more
   inside the target box within the scene, after the previous sync point.
-- Zoom only for focus.ZOOMS (eased in/out, held across the listed phrases). Marks never zoom.
+- Show the entire window by default. Only explicitly selected legacy modes use zooms.
 - A mark ends early when the screen under its box changes (2026-11-29: boxes stayed on the next screen after clicks).
 Writes <part>_나레이션_v<version>.mp4/.srt and plan_v<version>.json for `narrate.py verify`.
 """
@@ -23,6 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import narrate as NR      # noqa: E402
 import sync_render as SR  # noqa: E402
+import follow_camera as FC
 
 FPS, W, H = SR.FPS, SR.W, SR.H
 SCENE_GAP, FIRST_LEAD, SCENE_LEAD = 0.35, 0.3, 0.3
@@ -220,20 +221,49 @@ def frame_map(ctrl, total):
     return out
 
 
-def plan_zooms(units, focus, scenes):
+def plan_zooms(units, focus, scenes, fmap=None, track=None, marks=()):
+    mode = getattr(focus, "CAMERA_MODE", "off")
+    if mode not in ("guided", "follow", "fixed", "off"):
+        raise ValueError("CAMERA_MODE: guided, follow, fixed, off")
+    windows = []
     ids = {s["id"] for s in scenes}
     full = (0.0, 0.0, float(W)); keys = [[0.0, full]]
+    if mode == "off":
+        return [(0., full, full)]
     for sid, p0, p1, box, z in focus.ZOOMS:
         if sid not in ids:
             continue
         text = next(u["text"] for u in units if u["scene"] == sid)
-        a, b = text.find(p0), text.find(p1)
+        if mode == "guided":
+            if not p0 or not p1 or text.count(p0)!=1 or text.count(p1)!=1 or text.index(p1)<text.index(p0):
+                raise ValueError(f"확대 구절을 다시 지정하세요. {sid} {p0} / {p1}")
+            windows.append((speech_time(units,sid,text.index(p0))[0],
+                            speech_end(units,sid,SR.last_nonspace(text,text.index(p1)+len(p1)-1)),
+                            SR.to_canvas(box),z,sid))
+            continue
+        a = text.find(p0)
+        b = text.find(p1, max(a, 0)) if mode == "follow" else text.find(p1)
         if a < 0 or b < 0:
             sys.exit(f"zoom phrase not found: {sid} {p0} / {p1}")
         t0 = speech_time(units, sid, a)[0] - ZOOM_LEAD
         t1 = speech_end(units, sid, SR.last_nonspace(text, b + len(p1) - 1)) + ZOOM_TAIL
+        if mode == "follow":
+            windows.append((t0 + ZOOM_LEAD, t1 - ZOOM_TAIL, SR.to_canvas(box), z))
+            continue
         keys.append([max(keys[-1][0] + 0.05, t0), SR.view_rect(SR.to_canvas(box), z)])
         keys.append([t1, full])
+    if mode == "guided":
+        import guided_camera
+        moves = [(s,p) for s,p in getattr(focus,"REFRAMES",[]) if s in ids]
+        if windows or moves:
+            if fmap is None:
+                raise ValueError("guided requires a frame map")
+            return guided_camera.plan(fmap, [] if track is None else track, windows, marks,
+                                      moves, (W,H), FPS, SR.view_rect)
+    if windows:
+        if fmap is None or track is None:
+            raise ValueError("follow requires a frame map and a cursor track")
+        return FC.plan(fmap, track, windows, marks, W, H, FPS)
     cam = [(keys[0][0], full, full)]
     for k in range(1, len(keys)):
         cam.append((keys[k][0], SR.view_at(cam, keys[k][0]), keys[k][1]))
@@ -310,7 +340,9 @@ def render_video(video, fmap, marks, cam, silent):
         t = k / FPS
         cidx, x0, y0, z = SR.camera(cam, t, cidx)
         act = [m for m in marks if m["t0"] <= t <= m["t1"] and not mark_gone(m, frame, t)]
-        if z > 1.001:
+        if isinstance(cam, dict) and z > 1.000000001:
+            img = FC.apply(frame, SR.view_at(cam, t))
+        elif z > 1.001:
             img = cv2.warpAffine(frame, np.float32([[z, 0, -x0 * z], [0, z, -y0 * z]]), (W, H), flags=cv2.INTER_LINEAR)
         elif act:
             img = frame.copy()
@@ -336,7 +368,12 @@ def main(scenes_path, video, cache_dir, focus_path, track_path, out_dir, version
     pts = build_sync(scenes, units, focus, cur, log)
     ctrl, total = plan(units, pts, n_frames, log)
     fmap = frame_map(ctrl, total)
-    marks, cam = plan_marks(units, focus, scenes), plan_zooms(units, focus, scenes)
+    marks = plan_marks(units, focus, scenes)
+    cam = plan_zooms(units, focus, scenes, fmap, cur.tr, marks)
+    if isinstance(cam, dict):
+        log.extend(cam.get("notes", []))
+    if isinstance(cam, dict) and cam["untracked_windows"]:
+        log.append(f"커서 미검출 확대 구간 {cam['untracked_windows']}곳 · 지정 상자 확인 필요")
     pauses = [(u["scene"], round(u["pause"], 2)) for u in units if u["pause"] > 0.05]
     holds = sum(1 for a, b in zip(fmap, fmap[1:]) if b == a) / FPS
     print(f"units {len(units)}, sync {len(pts)}, total {total:.2f}s, held {holds:.1f}s, pauses {pauses}", flush=True)

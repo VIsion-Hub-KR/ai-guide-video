@@ -28,10 +28,20 @@ def build(src_w, src_h, kept, masks):
                      f"[src{n}]crop={W}:{H}:{X}:{Y},scale={bw}:{bh}:flags=area,scale={W}:{H}:flags=neighbor[mos{n}];"
                      f"[base{n}][mos{n}]overlay={X}:{Y}:enable='between(t,{a:.3f},{b:.3f})'[m{n}]")
         cur = f"m{n}"
-    scaled_w = round(src_w * CANVAS_H / src_h / 2) * 2
-    chain.append(f"[{cur}]setpts=N/{FPS}/TB,"
-                 f"scale={scaled_w}:{CANVAS_H}:flags=lanczos,"
-                 f"pad={CANVAS_W}:{CANVAS_H}:(ow-iw)/2:0:color=0x111111[v]")
+    # optional crop of the recorded window to the guest screen (RENDER_CROP=w:h:x:y in source pixels)
+    crop = os.environ.get("RENDER_CROP")
+    pre = ""
+    if crop:
+        cw, ch, _, _ = (int(v) for v in crop.split(":"))
+        pre = f"crop={crop},"
+        src_w, src_h = cw, ch
+    # Fit the entire guest window, including ultrawide and portrait captures.
+    scale = min(CANVAS_W / src_w, CANVAS_H / src_h)
+    scaled_w = max(2, round(src_w * scale / 2) * 2)
+    scaled_h = max(2, round(src_h * scale / 2) * 2)
+    chain.append(f"[{cur}]{pre}setpts=N/{FPS}/TB,"
+                 f"scale={scaled_w}:{scaled_h}:flags=lanczos,setsar=1,"
+                 f"pad={CANVAS_W}:{CANVAS_H}:(ow-iw)/2:(oh-ih)/2:color=0x111111[v]")
     return ";\n".join(chain), n
 
 def main(src, cuts_json, part, masks_json, out, qv):
@@ -45,7 +55,15 @@ def main(src, cuts_json, part, masks_json, out, qv):
     graph, nmask = build(w, h, cuts["kept"], masks)
     gpath = out + ".filter.txt"
     open(gpath, "w").write(graph)
-    cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-stats", "-y", "-filter_complex_threads", "16", "-i", src,
+    # 02편(2026-12-05): 입력 탐색(-ss+-copyts)은 이 가변 프레임 원본에서 20초 넘게 어긋났다(편집 205초가 원본 +22초 화면).
+    # 그래서 탐색은 쓰지 않는다. RENDER_STOP=1이면 마지막 남김 구간 3초 뒤에서 읽기를 멈추고(-to, 앞에서부터 디코딩),
+    # RENDER_HW=1이면 videotoolbox로 디코딩한다.
+    seek = []
+    if os.environ.get("RENDER_HW"):
+        seek += ["-hwaccel", "videotoolbox"]
+    if os.environ.get("RENDER_STOP"):
+        seek += ["-to", f"{b0 + 3:.3f}"]
+    cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-stats", "-y", "-filter_complex_threads", "16", *seek, "-i", src,
            "-filter_complex_script", gpath, "-map", "[v]", "-an",
            "-c:v", "h264_videotoolbox", "-q:v", str(qv), "-profile:v", "high", "-tag:v", "avc1",
            "-movflags", "+faststart", out]

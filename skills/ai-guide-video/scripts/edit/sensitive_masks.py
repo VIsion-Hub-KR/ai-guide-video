@@ -5,7 +5,7 @@ Manual masks (same schema, for text OCR cannot read) are appended as-is.
 OCR frames are f_%06d.jpg extracted with fps=<fps_sampled> from the edited (3840x2160) video,
 so frame n (1-based) is edit time (n-1)/fps. Boxes are normalized [x, y_top, w, h].
 """
-import json, re, sys
+import json, os, re, sys
 
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]{2,}@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
 MOBILE = re.compile(r"(?<![\d\w=/&?.])(?:\+82[\s.-]?1[016789]|01[016789])[\s.)-]?[\d*]{3,4}[\s.-]?\d{4}(?![\d\w])")
@@ -20,9 +20,17 @@ BRIDGE_GAP = 5.0    # join detections of the same place across short OCR misses
 BACKFILL_MAX = 3.0  # max step between samples while walking back over typing
 
 
+# Per-episode exemptions (2026-12-04 설치편): SM_SKIP_EMAIL = regex of e-mails that are not personal
+# (service senders, placeholders, GitHub noreply), SM_SKIP_KINDS = comma list of kinds not to mask (e.g. code).
+SKIP_EMAIL = re.compile(os.environ["SM_SKIP_EMAIL"], re.I) if os.environ.get("SM_SKIP_EMAIL") else None
+SKIP_KINDS = set(filter(None, os.environ.get("SM_SKIP_KINDS", "").split(",")))
+
+
 def spans(text):
     """Yield (kind, start_char, end_char) of sensitive substrings in one OCR line."""
     for m in EMAIL.finditer(text):
+        if SKIP_EMAIL and SKIP_EMAIL.search(m.group()):
+            continue
         yield "email", m.start(), m.end()
     for m in MOBILE.finditer(text):
         yield "mobile", m.start(), m.end()
@@ -81,6 +89,8 @@ def main():
         frames[t] = [(char_box(l["b"], l["t"], 0, len(l["t"])), l["t"]) for l in r["lines"]]
         for l in r["lines"]:
             for kind, a, b in spans(l["t"]):
+                if kind in SKIP_KINDS:
+                    continue
                 hits.append((t, kind, char_box(l["b"], l["t"], a, b), l["t"][a:b]))
     # E-mail IDs also appear without the domain (usernames, partial renders): mask those too.
     locals_ = {h[3].split("@")[0].lower() for h in hits if h[1] == "email" and len(h[3].split("@")[0]) >= 6}
@@ -114,7 +124,7 @@ def main():
         while i is not None and i > 0 and tr["start"] - times[i - 1] <= BACKFILL_MAX and misses < 2:
             i -= 1
             near = [b for b, s in frames[times[i]] if overlap(tr["first_box"], b) > 0.3
-                    and re.search(r"[A-Za-z0-9]", s) and not re.search(r"이메일|email|e-mail|아이디|휴대|전화|phone", s, re.I)]
+                    and re.search(r"[A-Za-z0-9]", s) and not re.search(r"이메일|email|e-mail|아이디|휴대|전화|phone|정품|Windows", s, re.I)]
             if near:
                 tr["start"] = times[i]
                 misses = 0
@@ -124,7 +134,7 @@ def main():
     for tr in tracks:
         masks.append({"kind": tr["kind"], "start": round(max(0, tr["start"] - TIME_PAD), 2),
                       "end": round(tr["end"] + TIME_PAD, 2), "box": tr["box"],
-                      "n_samples": len(tr["samples"])})
+                      "n_samples": len(tr["samples"]), "samples": sorted(tr["samples"])[:6]})
     # Scrolling: when the same kind of field is seen at two positions in overlapping windows,
     # also mask the span between them so in-between scroll frames are covered.
     extra = []
